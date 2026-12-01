@@ -1,0 +1,21 @@
+# voyager-wireless
+voyager(https://www.zsa.io/voyager) split 키보드 PCB/케이스를 [ergogen](https://ergogen.xyz)으로 생성하는 프로젝트입니다. `config.yaml`이 소스이고, 산출물(`output/`)은 커밋하지 않습니다.
+
+툴체인은 Nix flake로 고정되어 있습니다 — ergogen, KiCAD, FreeCAD, Konnect
+
+## reference
+- https://github.com/carrefinho/forager
+
+## notes
+- voyager의 keycap, switch, layout을 최대한 유지함. config.yaml은 참조용임
+- footprints에 있는 부품을 활용
+- 결과물 : pcb설계, case 설계(3D printing), 필요한 부품목록
+- build_guide.md를 작성해줘. 조립과정에서 주의해야 할 사항을 포함해서 
+
+## build
+```sh
+git clone --recursive <repo>      # 또는 clone 후 git submodule update --init
+nix run .#build                   # ergogen . -o output
+nix develop                       # ergogen / kicad / freecad / konnect 셸
+```
+- `footprints/ceoloide`는 [ceoloide/ergogen-footprints](https://github.com/ceoloide/ergogen-footprints) submodule (48935f5 고정)

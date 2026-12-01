@@ -1,0 +1,7 @@
+output/
+result
+result-*
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.FCBak

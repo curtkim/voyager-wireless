@@ -1,0 +1,309 @@
+meta:
+  engine: 4.1.0 # ceoloide footprints are KiCad 8 only
+  name: voyager-wireless
+  author: voyager-wireless
+
+# ---------------------------------------------------------------------------
+# Voyager(ZSA) 레이아웃 재현 — 한쪽 4x6 + 엄지 2키 = 26키, 양쪽 52키
+#  - 스위치: Kailh Choc v1 (핫스왑), 키 간격: MX 19.05mm (Voyager 원본과 동일)
+#  - stagger 출처: qmk_firmware/keyboards/zsa/voyager/keyboard.json
+#      열 y(키 단위, 아래가 +): 0.5 0.5 0.25 0 0.25 0.5
+#      엄지: (5, 4.5), (6, 4.75)  → inner 열 바로 아래 + 안쪽으로 1U, 0.25U 아래
+#  - 리버서블 PCB 1종으로 좌/우 공용 (오른쪽은 뒤집어서 조립)
+#  - 매트릭스 5행 x 6열 (COL2ROW), 다이오드 키당 1개
+# ---------------------------------------------------------------------------
+units:
+  $default_spread: U   # 19.05 (ergogen 기본 u=19 이 아닌 MX 정확값)
+  $default_padding: U
+  kx: 18               # 키캡 크기
+  ky: 18
+  thumb_rotate: -30    # 엄지 클러스터 회전 (음수=시계방향)
+  thumb_shift_x: 9     # 회전축을 R3 C5 아래 중간에서 오른쪽으로 이동 (엄지 클러스터 전체 이동)
+  thumb_gap: 5         # 회전축에서 t1 윗변까지 거리 (R3 C5와 키캡 간격 ~0.8mm, 4 미만이면 겹침)
+  strip_w: U           # MCU 영역 폭 = 엄지 t2 폭 (Supermini 18mm)
+  mcu_h: 33            # Supermini 길이
+
+points:
+  zones:
+    matrix:
+      anchor:
+        shift: [150, -150] # KiCad 시트 안쪽으로 이동
+      key:
+        tags: [key]
+      columns:
+        outer:
+          key.column_net: C0
+        pinky:
+          key.column_net: C1
+        ring:
+          key.stagger: U/4
+          key.column_net: C2
+        middle:
+          key.stagger: U/4
+          key.column_net: C3
+        index:
+          key.stagger: -U/4
+          key.column_net: C4
+        inner:
+          key.stagger: -U/4
+          key.column_net: C5
+      rows:
+        bottom.row_net: R3
+        home.row_net: R2
+        top.row_net: R1
+        num.row_net: R0
+
+    thumb:
+      anchor: # 축: R3 C5(matrix_inner_bottom)의 아래 중간. thumb_gap만큼 띄워 키캡 겹침 방지
+        - ref: matrix_inner_bottom
+          shift: [thumb_shift_x, -U/2]
+        - orient: thumb_rotate
+          shift: [0, -U/2 - thumb_gap]
+      key:
+        tags: [key]
+      columns:
+        t1:
+          key.column_net: C5
+        t2:
+          key.stagger: -U/4
+          key.column_net: C4
+      rows:
+        main.row_net: R4
+
+    # --- helper points (MCU 영역: inner 열 오른쪽, 상단에 USB-C) ---
+    strip:
+      key.tags: [helper]
+      anchor:
+        ref: matrix_inner_num
+        shift: [U/2, U/2] # MCU 영역의 왼쪽 위 모서리
+    mcu:
+      key.tags: [helper]
+      anchor:
+        ref: strip
+        shift: [strip_w/2, -mcu_h/2]
+    power:
+      key.tags: [helper]
+      anchor:
+        ref: strip
+        shift: [strip_w - 1.2, -mcu_h - 6] # 레버가 가장자리 밖으로 ~0.9mm 돌출
+    reset:
+      key.tags: [helper]
+      anchor:
+        ref: strip
+        shift: [6, -mcu_h - 5]
+    jst:
+      key.tags: [helper]
+      anchor:
+        ref: strip
+        shift: [8, -mcu_h - 10]
+
+    # --- M2 나사 (4개 키 사이 모서리 + MCU 영역 하단) ---
+    screw_1:
+      key.tags: [helper, screw]
+      anchor:
+        aggregate.parts: [matrix_outer_num, matrix_pinky_num, matrix_outer_top, matrix_pinky_top]
+    screw_2:
+      key.tags: [helper, screw]
+      anchor:
+        aggregate.parts: [matrix_outer_home, matrix_pinky_home, matrix_outer_bottom, matrix_pinky_bottom]
+    screw_3:
+      key.tags: [helper, screw]
+      anchor:
+        aggregate.parts: [matrix_ring_num, matrix_middle_num, matrix_ring_top, matrix_middle_top]
+        shift: [0, -3] # stagger 단차 때문에 핫스왑 패드를 피해 아래로
+    screw_4:
+      key.tags: [helper, screw]
+      anchor:
+        aggregate.parts: [matrix_index_home, matrix_inner_home, matrix_index_bottom, matrix_inner_bottom]
+        shift: [0, -3] # stagger 단차 때문에 핫스왑 패드를 피해 아래로
+    screw_5:
+      key.tags: [helper, screw]
+      anchor:
+        ref: strip
+        shift: [strip_w/2, -mcu_h - 30]
+
+outlines:
+  _keys:
+    - what: rectangle
+      where: [key]
+      size: [U, U]
+  _strip: # inner 열 오른쪽 ~ 엄지 t2 윗변까지 (4.25U)
+    - what: polygon
+      points:
+        - ref: strip
+        - ref: strip
+          shift: [strip_w, 0]
+        - ref: strip
+          shift: [strip_w, -4.25U - 1]
+        - ref: strip
+          shift: [0, -4.25U - 1]
+  _thumb_fill: # 회전된 엄지와 inner 열/MCU 영역 사이 채움
+    - what: polygon
+      points:
+        - ref: matrix_inner_bottom
+          shift: [-U/2, -U/2]
+        - ref: thumb_t1_main
+          shift: [-U/2, U/2]
+        - ref: thumb_t1_main
+          shift: [-U/2, -U/2]
+        - ref: thumb_t2_main
+          shift: [-U/2, -U/2]
+        - ref: thumb_t2_main
+          shift: [U/2, -U/2]
+        - ref: thumb_t2_main
+          shift: [U/2, U/2]
+        - ref: strip
+          shift: [strip_w, -4.25U]
+        - ref: strip
+          shift: [0, -4.25U]
+        - ref: matrix_inner_bottom
+          shift: [U/2, -U/2]
+  _raw:
+    - what: outline
+      name: _keys
+    - what: outline
+      name: _strip
+      operation: add
+    - what: outline
+      name: _thumb_fill
+      operation: add
+  board: # 1mm 여유 + 둥근 모서리 (stagger 단차의 패드-가장자리 간격 확보)
+    - what: outline
+      name: _raw
+      expand: 1
+      joints: round
+  _keycaps:
+    - what: rectangle
+      where: [key]
+      size: [kx, ky]
+      fillet: 2
+  _mcu:
+    - what: rectangle
+      where: [mcu]
+      size: [18, mcu_h]
+      fillet: 1
+    - what: rectangle
+      where: [mcu]
+      size: [8.94, 7.35]
+      fillet: 0.1
+      operation: stack
+      adjust:
+        shift: [0, mcu_h/2 - 7.35/2 + 0.7] # USB-C 돌출부
+  _screw_heads:
+    - what: circle
+      where: [screw]
+      radius: 4.3/2
+  preview:
+    - what: outline
+      name: board
+    - what: outline
+      name: _keycaps
+      operation: stack
+    - what: outline
+      name: _mcu
+      operation: stack
+    - what: outline
+      name: _screw_heads
+      operation: stack
+
+pcbs:
+  voyager_wireless:
+    template: kicad8
+    outlines:
+      board:
+        outline: board
+    footprints:
+      screws:
+        what: ceoloide/mounting_hole_npth
+        where: [screw]
+        params:
+          hole_size: 4.6
+          hole_drill: 2.2
+
+      switches:
+        what: ceoloide/switch_choc_v1_v2
+        where:
+          - /matrix_(pinky|ring|middle|index|inner)_/
+          - thumb_t1_main
+        params: &switch
+          from: "{{name}}"
+          to: "{{column_net}}"
+          reversible: true
+          hotswap: true
+          choc_v1_support: true
+          choc_v2_support: false
+          include_plated_holes: false
+          include_stabilizer_pad: false
+        adjust:
+          rotate: 180
+      switches_outer_edge:
+        what: ceoloide/switch_choc_v1_v2
+        where: /matrix_outer_/
+        params:
+          <<: *switch
+          outer_pad_width_back: 2
+        adjust:
+          rotate: 180
+      switches_inner_edge:
+        what: ceoloide/switch_choc_v1_v2
+        where: thumb_t2_main
+        params:
+          <<: *switch
+          outer_pad_width_front: 2
+        adjust:
+          rotate: 180
+
+      diodes:
+        what: ceoloide/diode_tht_sod123
+        where: [key]
+        params:
+          from: "{{name}}"
+          to: "{{row_net}}"
+          reversible: true
+        adjust:
+          shift: [0, 6] # Choc v1 옆 고정핀 구멍/핫스왑 패드를 피한 위치 (DRC 확인)
+
+      # 리버서블: 오른쪽(뒤집힌) 보드에서는 GPIO 쌍이 서로 바뀜
+      #   P2<->P21, P3<->P20, P4<->P19, P5<->P18, P6<->P15, P7<->P14
+      #   → 오른쪽 펌웨어에서 행/열 핀을 반대로 지정 (build_guide 참고)
+      mcu:
+        what: ceoloide/mcu_supermini_nrf52840
+        where: mcu
+        params:
+          reversible: true
+          only_required_jumpers: true
+          use_rectangular_jumpers: false
+          P2: R0
+          P3: R1
+          P4: R2
+          P5: R3
+          P6: R4
+          P21: C0
+          P20: C1
+          P19: C2
+          P18: C3
+          P15: C4
+          P14: C5
+
+      power_switch:
+        what: ceoloide/power_switch_smd_side
+        where: power
+        params:
+          from: BAT_P
+          to: RAW
+          reversible: true
+      reset_switch:
+        what: ceoloide/reset_switch_tht_top
+        where: reset
+        params:
+          reversible: true
+      battery_connector:
+        what: ceoloide/battery_connector_jst_ph_2
+        where: jst
+        params:
+          reversible: true
+
+cases:
+  bottom:
+    - name: board
+      extrude: 1
