@@ -24,7 +24,7 @@ units:
   thumb_rotate: -30    # 엄지 클러스터 회전 (음수=시계방향)
   thumb_shift_x: 9     # 회전축을 R3 C5 아래 중간에서 오른쪽으로 이동 (엄지 클러스터 전체 이동)
   t2_h: 1.5            # 엄지 t2 키 세로 길이 (U 단위, 열 방향). 스위치는 키캡 중앙
-  t2_drop: 0.2         # t2를 QMK 위치(t1보다 0.25U 아래)에서 추가로 내리는 양 (U 단위)
+  t2_drop: 0.28        # t2를 QMK 위치(t1보다 0.25U 아래)에서 추가로 내리는 양 (U 단위)
   thumb_gap: 5         # 회전축에서 t1 윗변까지 거리 (R3 C5와 키캡 간격 ~0.8mm, 4 미만이면 겹침)
   strip_w: U           # MCU 영역 폭 = 엄지 t2 폭 (Supermini 18mm)
   mcu_h: 33            # Supermini 길이
