@@ -49,7 +49,7 @@
       # build + 케이스 STL/STEP (scripts/case.sh)
       case_ = pkgs.writeShellApplication {
         name = "build-case";
-        runtimeInputs = [ build pkgs.freecad pkgs.python3 ];
+        runtimeInputs = [ build pkgs.freecad pkgs.python3 pkgs.librsvg ];
         text = ''
           export PYTHONPATH=${pcbnewPath}''${PYTHONPATH:+:$PYTHONPATH}
           build

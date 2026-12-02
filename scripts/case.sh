@@ -4,7 +4,8 @@
 # 키캡 간격 검사(scripts/keycap_check.py) 후
 # 결과물: output/case/{left,right}_{tray,plate,cover}.{stl,step}
 #         output/case/plate_test_*.stl  (판 스위치 구멍 크기 시험 조각)
-# 필요: python(pcbnew), freecadcmd  (nix run .#case 가 모두 제공)
+#         output/print/layout_{left,right}.pdf  (종이 출력용 1:1 키 배열, A4 가로)
+# 필요: python(pcbnew), freecadcmd, rsvg-convert  (nix run .#case 가 모두 제공)
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -15,6 +16,13 @@ rm -rf "$OUT/case"; mkdir -p "$OUT/case"
 
 for side in left right; do
   python3 "$ROOT/scripts/case_data.py" "$OUT/pcbs/voyager_$side.kicad_pcb" "$OUT/case/$side.json"
+done
+
+# 종이 출력용 1:1 배열 (A4 가로 PDF)
+python3 "$ROOT/scripts/print_layout.py" "$OUT/case/left.json" "$OUT/case/right.json" "$OUT/print" >/dev/null
+for side in left right; do
+  rsvg-convert -f pdf -o "$OUT/print/layout_$side.pdf" "$OUT/print/layout_$side.svg"
+  echo "output/print/layout_$side.pdf"
 done
 
 # 키캡 간격 검사 (엄지 회전/이동 변경 시 겹침 확인)
