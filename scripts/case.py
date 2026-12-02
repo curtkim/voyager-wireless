@@ -72,6 +72,15 @@ Z_COVER_TOP = Z_PCB_TOP + COVER_INNER + COVER_T
 
 
 # ---------------------------------------------------------------- helpers
+def keycap_w(sw):
+    """키캡 폭: 1U 키캡(KEYCAP) + (키 폭 - U). 키 폭은 ergogen points.yaml 의 width (case_data.py)."""
+    return KEYCAP + sw.get("key_w", U) - U
+
+
+def keycap_h(sw):
+    return KEYCAP + sw.get("key_h", U) - U
+
+
 def face_from_pts(pts):
     vs = [V(x, y, 0) for x, y in pts]
     if (vs[0] - vs[-1]).Length > 1e-6:
@@ -170,7 +179,7 @@ def build(data_path, prefix):
         tray = tray.cut(cyl(s["x"], s["y"], PILOT_D, 0.6, Z_PCB_BOT + 0.01))
 
     # ---------------- 영역 계산
-    caps = union(rect(sw["x"], sw["y"], KEYCAP + 2 * KEYCAP_CLEAR, KEYCAP + 2 * KEYCAP_CLEAR, sw["rot"])
+    caps = union(rect(sw["x"], sw["y"], keycap_w(sw) + 2 * KEYCAP_CLEAR, keycap_h(sw) + 2 * KEYCAP_CLEAR, sw["rot"])
                  for sw in switches)
     bezel = faces_of(outer.cut(caps))
     bezel = offset(offset(bezel, -MIN_WEB / 2), MIN_WEB / 2)    # 가는 조각 제거

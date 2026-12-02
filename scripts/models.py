@@ -44,9 +44,11 @@ def choc_v1():
     )
 
 
-def keycap():
-    """1U 키캡 18x18, 아랫면 PCB 위 3.6mm, 두께 2.8mm (Choc 저프로파일 대략)."""
-    return box(-9, 9, -9, 9, 3.6, 6.4)
+def keycap(units_w=1.0, units_h=1.0):
+    """키캡: 1U = 18x18, 폭 = 18 + (units-1)*19.05 (x = 행 방향, y = 열 방향). 아랫면 PCB 위 3.6mm, 두께 2.8mm."""
+    w = 18.0 + (units_w - 1) * 19.05
+    h = 18.0 + (units_h - 1) * 19.05
+    return box(-w / 2, w / 2, -h / 2, h / 2, 3.6, 6.4)
 
 
 def choc_socket():
@@ -99,6 +101,7 @@ def battery_401230():
 MODELS = {
     "choc_v1": choc_v1,
     "keycap_1u": keycap,
+    "keycap_1_5u_v": lambda: keycap(1.0, 1.5),   # 세로 1.5U (엄지 t2)
     "choc_socket": choc_socket,
     "supermini_nrf52840": supermini,
     "power_switch_ssss811101": power_switch,

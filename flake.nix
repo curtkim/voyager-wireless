@@ -18,7 +18,7 @@
         konnect.packages.${system}.konnect
       ];
 
-      # ergogen . -o output --svg  (footprints/ 폴더를 쓰려면 디렉터리를 넘겨야 함)
+      # ergogen . -o output --svg --debug  (points.yaml 은 케이스 스크립트가 키 폭을 읽는 데 사용; footprints/ 폴더를 쓰려면 디렉터리를 넘겨야 함)
       build = pkgs.writeShellApplication {
         name = "build";
         runtimeInputs = [ pkgs.ergogen ];
@@ -29,7 +29,7 @@
           fi
           # ergogen 산출물만 지움 (routed/, gerbers/, case/ 는 유지)
           rm -rf output/pcbs output/outlines output/cases output/points output/source
-          ergogen . -o output --svg "$@"
+          ergogen . -o output --svg --debug "$@"
         '';
       };
 
@@ -49,7 +49,7 @@
       # build + 케이스 STL/STEP (scripts/case.sh)
       case_ = pkgs.writeShellApplication {
         name = "build-case";
-        runtimeInputs = [ build pkgs.freecad pkgs.python3 pkgs.librsvg ];
+        runtimeInputs = [ build pkgs.freecad (pkgs.python3.withPackages (p: [ p.pyyaml ])) pkgs.librsvg ];
         text = ''
           export PYTHONPATH=${pcbnewPath}''${PYTHONPATH:+:$PYTHONPATH}
           build

@@ -15,7 +15,7 @@ OUT=$ROOT/output
 rm -rf "$OUT/case"; mkdir -p "$OUT/case"
 
 for side in left right; do
-  python3 "$ROOT/scripts/case_data.py" "$OUT/pcbs/voyager_$side.kicad_pcb" "$OUT/case/$side.json"
+  python3 "$ROOT/scripts/case_data.py" "$OUT/pcbs/voyager_$side.kicad_pcb" "$OUT/case/$side.json" "$OUT/points/points.yaml"
 done
 
 # 종이 출력용 1:1 배열 (A4 가로 PDF)

@@ -9,6 +9,7 @@ meta:
 #  - stagger 출처: qmk_firmware/keyboards/zsa/voyager/keyboard.json
 #      열 y(키 단위, 아래가 +): 0.5 0.5 0.25 0 0.25 0.5
 #      엄지: (5, 4.5), (6, 4.75)  → inner 열 바로 아래 + 안쪽으로 1U, 0.25U 아래
+#      (t2는 세로 1.5U 키캡으로 변경: 위치 동일, 아래로 0.5U 연장)
 #  - 좌/우 전용 PCB 2종 (voyager_left / voyager_right). 오른쪽은 mirror 좌표
 #    (리버서블 1종은 앞뒷면 패드 혼잡으로 자동 배선이 끝나지 않아 포기)
 #  - 매트릭스 5행 x 6열 (COL2ROW), 다이오드 키당 1개
@@ -16,10 +17,14 @@ meta:
 units:
   $default_spread: U   # 19.05 (ergogen 기본 u=19 이 아닌 MX 정확값)
   $default_padding: U
+  $default_width: U    # 키 폭/높이 (케이스/검사 스크립트가 points.yaml 에서 읽음)
+  $default_height: U
   kx: 18               # 키캡 크기
   ky: 18
   thumb_rotate: -30    # 엄지 클러스터 회전 (음수=시계방향)
   thumb_shift_x: 9     # 회전축을 R3 C5 아래 중간에서 오른쪽으로 이동 (엄지 클러스터 전체 이동)
+  t2_h: 1.5            # 엄지 t2 키 세로 길이 (U 단위, 열 방향). 스위치는 키캡 중앙
+  t2_drop: 0.2         # t2를 QMK 위치(t1보다 0.25U 아래)에서 추가로 내리는 양 (U 단위)
   thumb_gap: 5         # 회전축에서 t1 윗변까지 거리 (R3 C5와 키캡 간격 ~0.8mm, 4 미만이면 겹침)
   strip_w: U           # MCU 영역 폭 = 엄지 t2 폭 (Supermini 18mm)
   mcu_h: 33            # Supermini 길이
@@ -68,7 +73,8 @@ points:
         t1:
           key.column_net: C4
         t2:
-          key.stagger: -U/4
+          key.stagger: -U/4 - t2_drop * U
+          key.height: t2_h * U   # 세로 1.5U: 윗변이 t1 윗변과 나란, 아래로 0.5U 연장
           key.column_net: C5
       rows:
         main.row_net: R4
@@ -128,8 +134,11 @@ points:
 outlines:
   _keys_left:
     - what: rectangle
-      where: /^(matrix|thumb)_/
+      where: /^(matrix|thumb_t1)_/
       size: [U, U]
+    - what: rectangle
+      where: thumb_t2_main
+      size: [U, t2_h * U]
   _strip_left: # inner 열 안쪽 ~ 엄지 t2 윗변까지 (4.25U)
     - what: polygon
       points:
@@ -150,11 +159,11 @@ outlines:
         - ref: thumb_t1_main
           shift: [-U/2, -U/2]
         - ref: thumb_t2_main
-          shift: [-U/2, -U/2]
+          shift: [-U/2, -t2_h * U/2]
         - ref: thumb_t2_main
-          shift: [U/2, -U/2]
+          shift: [U/2, -t2_h * U/2]
         - ref: thumb_t2_main
-          shift: [U/2, U/2]
+          shift: [U/2, t2_h * U/2]
         - ref: strip
           shift: [strip_w, -4.25U]
         - ref: strip
@@ -177,8 +186,11 @@ outlines:
       joints: round
   _keys_right:
     - what: rectangle
-      where: /^mirror_(matrix|thumb)_/
+      where: /^mirror_(matrix|thumb_t1)_/
       size: [U, U]
+    - what: rectangle
+      where: mirror_thumb_t2_main
+      size: [U, t2_h * U]
   _strip_right: # inner 열 안쪽 ~ 엄지 t2 윗변까지 (4.25U)
     - what: polygon
       points:
@@ -199,11 +211,11 @@ outlines:
         - ref: mirror_thumb_t1_main
           shift: [-U/2, -U/2]
         - ref: mirror_thumb_t2_main
-          shift: [-U/2, -U/2]
+          shift: [-U/2, -t2_h * U/2]
         - ref: mirror_thumb_t2_main
-          shift: [U/2, -U/2]
+          shift: [U/2, -t2_h * U/2]
         - ref: mirror_thumb_t2_main
-          shift: [U/2, U/2]
+          shift: [U/2, t2_h * U/2]
         - ref: mirror_strip
           shift: [strip_w, -4.25U]
         - ref: mirror_strip
@@ -226,8 +238,12 @@ outlines:
       joints: round
   _keycaps:
     - what: rectangle
-      where: [key]
+      where: /^(mirror_)?(matrix|thumb_t1)_/
       size: [kx, ky]
+      fillet: 2
+    - what: rectangle
+      where: /^(mirror_)?thumb_t2_/
+      size: [kx, ky + (t2_h - 1) * U]
       fillet: 2
   _mcu:
     - what: rectangle
@@ -276,7 +292,7 @@ pcbs:
           hole_drill: 2.2
       switches: # 핫스왑 소켓은 뒷면(B)
         what: ceoloide/switch_choc_v1_v2
-        where: /^(matrix|thumb)_/
+        where: /^(matrix|thumb_t1)_/
         params: &switch
           from: "{{name}}"
           to: "{{column_net}}"
@@ -305,6 +321,14 @@ pcbs:
           diode_3dmodel_filename: ${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123.stpZ
         adjust:
           shift: [0, 6] # Choc v1 옆 고정핀 구멍/핫스왑 패드를 피한 위치 (DRC 확인)
+      switch_t2: # 엄지 t2: 세로 1.5U 키캡 (스위치는 키캡 중앙)
+        what: ceoloide/switch_choc_v1_v2
+        where: thumb_t2_main
+        params:
+          <<: *switch
+          keycap_3dmodel_filename: ${KIPRJMOD}/../models/keycap_1_5u_v.step
+        adjust:
+          rotate: 180
       mcu: # 앞면(F), 부품면이 위로. 좌/우 핀 매핑 동일
         what: ceoloide/mcu_supermini_nrf52840
         where: mcu
@@ -352,7 +376,7 @@ pcbs:
           hole_drill: 2.2
       switches: # 핫스왑 소켓은 뒷면(B)
         what: ceoloide/switch_choc_v1_v2
-        where: /^mirror_(matrix|thumb)_/
+        where: /^mirror_(matrix|thumb_t1)_/
         params: *switch
         adjust:
           rotate: 180
@@ -365,6 +389,14 @@ pcbs:
           diode_3dmodel_filename: ${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123.stpZ
         adjust:
           shift: [0, 6] # Choc v1 옆 고정핀 구멍/핫스왑 패드를 피한 위치 (DRC 확인)
+      switch_t2: # 엄지 t2: 세로 1.5U 키캡 (스위치는 키캡 중앙)
+        what: ceoloide/switch_choc_v1_v2
+        where: mirror_thumb_t2_main
+        params:
+          <<: *switch
+          keycap_3dmodel_filename: ${KIPRJMOD}/../models/keycap_1_5u_v.step
+        adjust:
+          rotate: 180
       mcu: # 앞면(F), 부품면이 위로. 좌/우 핀 매핑 동일
         what: ceoloide/mcu_supermini_nrf52840
         where: mirror_mcu

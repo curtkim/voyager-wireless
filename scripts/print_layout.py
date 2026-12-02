@@ -11,7 +11,8 @@ import os
 import sys
 
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 가로
-KEYCAP = 18.0                   # config.yaml kx/ky
+KEYCAP = 18.0                   # config.yaml kx/ky (1U 키캡)
+U = 19.05
 MCU_W, MCU_H = 18.0, 33.0
 
 
@@ -40,7 +41,9 @@ def page(data, side, out):
     el = [poly(data["outline"], fill="none", stroke="#000", stroke_width=0.3)]
     for p in data["parts"]:
         if p["kind"].startswith("switch_"):
-            el.append(poly(rect_pts(p["x"], p["y"], KEYCAP, KEYCAP, p["rot"]),
+            kw = KEYCAP + p.get("key_w", U) - U
+            kh = KEYCAP + p.get("key_h", U) - U
+            el.append(poly(rect_pts(p["x"], p["y"], kw, kh, p["rot"]),
                            fill="#eee", stroke="#000", stroke_width=0.25))
             x, y = tp(p["x"], p["y"])
             el.append(f'<circle cx="{x:.3f}" cy="{y:.3f}" r="0.6" fill="#000"/>')
@@ -58,7 +61,7 @@ def page(data, side, out):
         el.append(f'<line x1="{rx + i * 10}" y1="{ry}" x2="{rx + i * 10}" y2="{ry - h}" stroke="#000" stroke-width="0.3"/>')
     el.append(f'<text x="{rx + 50}" y="{ry + 5}" font-size="3.5" text-anchor="middle">100 mm — 자로 재서 정확히 100mm인지 확인</text>')
     el.append(f'<text x="15" y="12" font-size="5">voyager-wireless {side} — 1:1 (실제 크기 100%로 인쇄)</text>')
-    el.append(f'<text x="15" y="18" font-size="3.2" fill="#555">키캡 {KEYCAP:.0f}x{KEYCAP:.0f}mm, 키 간격 19.05mm, 점 = 스위치 중심, 실선 = PCB 외곽</text>')
+    el.append(f'<text x="15" y="18" font-size="3.2" fill="#555">키캡 {KEYCAP:.0f}x{KEYCAP:.0f}mm (엄지 t2는 세로 1.5U), 키 간격 19.05mm, 점 = 스위치 중심, 실선 = PCB 외곽</text>')
 
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{PAGE_W}mm" height="{PAGE_H}mm" '
            f'viewBox="0 0 {PAGE_W} {PAGE_H}" font-family="sans-serif">\n'
