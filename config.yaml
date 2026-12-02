@@ -66,10 +66,10 @@ points:
         tags: [key]
       columns:
         t1:
-          key.column_net: C5
+          key.column_net: C4
         t2:
           key.stagger: -U/4
-          key.column_net: C4
+          key.column_net: C5
       rows:
         main.row_net: R4
 
@@ -286,6 +286,14 @@ pcbs:
           include_plated_holes: false
           include_stabilizer_pad: false
           include_traces_vias: false
+          # 간이 3D 모델 (scripts/models.py). 뒷면 footprint 이므로 윗면 부품은 뒤집고 PCB 두께만큼 올림
+          switch_3dmodel_filename: ${KIPRJMOD}/../models/choc_v1.step
+          switch_3dmodel_xyz_rotation: [180, 0, 0]
+          switch_3dmodel_xyz_offset: [0, 0, -1.68]
+          keycap_3dmodel_filename: ${KIPRJMOD}/../models/keycap_1u.step
+          keycap_3dmodel_xyz_rotation: [180, 0, 0]
+          keycap_3dmodel_xyz_offset: [0, 0, -1.68]
+          hotswap_3dmodel_filename: ${KIPRJMOD}/../models/choc_socket.step
         adjust:
           rotate: 180
       diodes: # 뒷면(B)
@@ -294,6 +302,7 @@ pcbs:
         params:
           from: "{{name}}"
           to: "{{row_net}}"
+          diode_3dmodel_filename: ${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123.stpZ
         adjust:
           shift: [0, 6] # Choc v1 옆 고정핀 구멍/핫스왑 패드를 피한 위치 (DRC 확인)
       mcu: # 앞면(F), 부품면이 위로. 좌/우 핀 매핑 동일
@@ -301,6 +310,7 @@ pcbs:
         where: mcu
         params: &mcu
           use_rectangular_jumpers: false
+          mcu_3dmodel_filename: ${KIPRJMOD}/../models/supermini_nrf52840.step
           P2: R0
           P3: R1
           P4: R2
@@ -318,12 +328,15 @@ pcbs:
         params:
           from: BAT_P
           to: RAW
+          switch_3dmodel_filename: ${KIPRJMOD}/../models/power_switch_ssss811101.step
       reset_switch:
         what: ceoloide/reset_switch_tht_top
         where: reset
       battery_connector:
         what: ceoloide/battery_connector_jst_ph_2
         where: jst
+        params:
+          battery_connector_3dmodel_filename: ${KIPRJMOD}/../models/jst_ph_s2b.step
 
   voyager_right:
     template: kicad8
@@ -349,6 +362,7 @@ pcbs:
         params:
           from: "{{name}}"
           to: "{{row_net}}"
+          diode_3dmodel_filename: ${KICAD10_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-123.stpZ
         adjust:
           shift: [0, 6] # Choc v1 옆 고정핀 구멍/핫스왑 패드를 피한 위치 (DRC 확인)
       mcu: # 앞면(F), 부품면이 위로. 좌/우 핀 매핑 동일
@@ -361,6 +375,7 @@ pcbs:
         params:
           from: BAT_P
           to: RAW
+          switch_3dmodel_filename: ${KIPRJMOD}/../models/power_switch_ssss811101.step
         adjust:
           rotate: 180 # 레버가 바깥(왼쪽) 가장자리를 향하도록
       reset_switch:
@@ -369,6 +384,8 @@ pcbs:
       battery_connector:
         what: ceoloide/battery_connector_jst_ph_2
         where: mirror_jst
+        params:
+          battery_connector_3dmodel_filename: ${KIPRJMOD}/../models/jst_ph_s2b.step
 
 cases:
   bottom_left:

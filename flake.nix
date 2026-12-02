@@ -57,19 +57,29 @@
         '';
       };
 
-      # build + 배선/거버 + 케이스 전부
+      # 간이 3D 모델 + PCB STEP + FreeCAD 조립 파일 (scripts/assembly.sh, build 안 함)
+      assembly = pkgs.writeShellApplication {
+        name = "assembly";
+        runtimeInputs = [ pkgs.freecad pkgs.kicad ];
+        text = ''
+          bash scripts/assembly.sh
+        '';
+      };
+
+      # build + 배선/거버 + 케이스 + 조립 파일 전부
       all = pkgs.writeShellApplication {
         name = "all";
-        runtimeInputs = [ route case_ ];
+        runtimeInputs = [ route case_ assembly ];
         text = ''
           route
           build-case
+          assembly
         '';
       };
     in {
       packages.${system} = {
         konnect = konnect.packages.${system}.konnect;
-        inherit build route all;
+        inherit build route assembly all;
         case = case_;
 
         default = pkgs.symlinkJoin {
@@ -82,6 +92,7 @@
         build = { type = "app"; program = "${build}/bin/build"; };
         route = { type = "app"; program = "${route}/bin/route"; };
         case = { type = "app"; program = "${case_}/bin/build-case"; };
+        assembly = { type = "app"; program = "${assembly}/bin/assembly"; };
         all = { type = "app"; program = "${all}/bin/all"; };
       };
 

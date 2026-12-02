@@ -48,6 +48,7 @@ COVER_INNER = 5.5    # MCU/배터리 덮개 안쪽 높이 (MCU+USB 4.2, 배터�
 COVER_T = 1.5        # 덮개 천장 두께
 COVER_SKIRT = 1.2    # 덮개 옆벽 두께
 COVER_FIT = 0.3      # 판 구멍 ~ 덮개 사이 틈
+KEEPOUT_CLEAR = 0.3  # 덮개 ~ 안쪽 부품(MCU, 배터리, JST, 스위치) 여유
 # 배터리 401230 (4 x 12 x 30, 보호회로/선 여유 포함 12.5 x 31) — MCU 중심 기준 위치
 BAT_W, BAT_L = 12.5, 31.0
 BAT_DX, BAT_DY = 2.0, -53.0      # DX: 바깥(키 반대) 방향 +
@@ -204,6 +205,23 @@ def build(data_path, prefix):
     cover = cover.cut(cyl(s["x"], s["y"], SCREW_HEAD_D, Z_COVER_TOP - SCREW_HEAD_H, Z_COVER_TOP + 0.1))
     cover = cover.cut(cyl(rst["x"], rst["y"], RESET_HOLE_D, Z_PCB_TOP, Z_COVER_TOP + 0.1))
 
+    # 덮개 안 부품 자리 비우기 (옆벽이 MCU 기판/배터리 모서리를 파고들지 않도록; scripts/models.py 외형 + 여유)
+    def keepout(part, dx, dy, w, h, height):
+        a = math.radians(part["rot"])
+        c, s_ = math.cos(a), math.sin(a)
+        x = part["x"] + dx * c - dy * s_
+        y = part["y"] + dx * s_ + dy * c
+        return prism(rect(x, y, w + 2 * KEEPOUT_CLEAR, h + 2 * KEEPOUT_CLEAR, part["rot"]),
+                     Z_PCB_TOP - 0.1, Z_PCB_TOP + height + KEEPOUT_CLEAR)
+
+    bat_part = {"x": mcu["x"] - keys_dir * BAT_DX, "y": bat_y, "rot": 0.0}
+    for ko in (keepout(mcu, 0, 0.35, 18.0, 33.7, MCU_Z + 1.0 + 3.2),   # 기판 + USB-C 돌출
+               keepout(bat_part, 0, 0, BAT_W, BAT_L, 4.0),
+               keepout(parts["JST1"], 0, -2.2, 6.0, 7.6, 4.8),
+               keepout(rst, 0, 0, 6.0, 3.5, 4.3),
+               keepout(pwr, 0.79, 0, 4.4, 6.9, 1.5)):
+        cover = cover.cut(ko)
+
     # ---------------- 개구부 (전 부품 공통)
     usb_zc = Z_PCB_TOP + MCU_Z + 1.6
     usb = box(mcu["x"] - USB_W / 2, mcu["x"] + USB_W / 2,
@@ -230,6 +248,14 @@ def build(data_path, prefix):
     for p in pins:
         tray = tray.cut(cyl(p.x, p.y, PIN_HOLE_D, Z_PCB_TOP - PIN_HOLE_L, Z_PCB_TOP + 0.1))
         plate = plate.fuse(cyl(p.x, p.y, PIN_D, Z_PCB_TOP - PIN_L, Z_PCB_TOP + 0.01))
+
+    # 조립 파일(scripts/assembly.py)용 메타 정보
+    json.dump({
+        "z_pcb_bot": Z_PCB_BOT, "z_pcb_top": Z_PCB_TOP,
+        "z_plate": [Z_PLATE_BOT, Z_PLATE_TOP], "z_cover_top": Z_COVER_TOP,
+        "battery": {"x": mcu["x"] - keys_dir * BAT_DX, "y": bat_y, "w": BAT_W, "l": BAT_L},
+        "reset": {"x": rst["x"], "y": rst["y"], "rot": rst["rot"]},
+    }, open(prefix + "_meta.json", "w"), indent=1)
 
     tray = export(tray, prefix + "_tray")
     plate = export(plate, prefix + "_plate")
