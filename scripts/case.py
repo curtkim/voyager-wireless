@@ -42,6 +42,9 @@ MIN_WEB = 1.2        # 이보다 가는 베젤 조각은 제거
 PLATE_GAP = 1.0      # PCB 윗면 ~ 판 아랫면 (Choc v1 표준)
 PLATE_T = 1.2        # 판 두께 (Choc v1 표준)
 PLATE_HOLE = float(os.environ.get("CASE_PLATE_HOLE", 14.0))  # 스위치 구멍 (시험 조각으로 결정)
+# 스위치 풀러용 홈: 구멍 위/아래(열 방향) 가장자리 가운데. 0 이면 없음
+PULLER_NOTCH_W = float(os.environ.get("CASE_PULLER_NOTCH_W", 4.5))   # 홈 폭 (가장자리 방향)
+PULLER_NOTCH_D = float(os.environ.get("CASE_PULLER_NOTCH_D", 1.0))   # 홈 깊이 (구멍 밖으로)
 SCREW_HEAD_CLEAR_D = 5.0   # 판 아래 키 사이 나사 머리 자리
 MCU_Z = 1.0          # PCB 윗면 ~ MCU 기판 아랫면 (핀헤더 소켓 없이 직접 납땜)
 COVER_INNER = 5.5    # MCU/배터리 덮개 안쪽 높이 (MCU+USB 4.2, 배터리 4.0, 리셋 ~4.3)
@@ -72,6 +75,18 @@ Z_COVER_TOP = Z_PCB_TOP + COVER_INNER + COVER_T
 
 
 # ---------------------------------------------------------------- helpers
+def switch_hole(x, y, rot):
+    """판 스위치 구멍 + 풀러 홈 (스위치 로컬 y = 열 방향의 위/아래)."""
+    hole = rect(x, y, PLATE_HOLE, PLATE_HOLE, rot)
+    if PULLER_NOTCH_W > 0 and PULLER_NOTCH_D > 0:
+        a = math.radians(rot)
+        for sgn in (1, -1):
+            dy = sgn * (PLATE_HOLE / 2 + PULLER_NOTCH_D / 2 - 0.05)   # 구멍과 살짝 겹치게
+            cx, cy = x - dy * math.sin(a), y + dy * math.cos(a)
+            hole = hole.fuse(rect(cx, cy, PULLER_NOTCH_W, PULLER_NOTCH_D + 0.1, rot))
+    return hole
+
+
 def keycap_w(sw):
     """키캡 폭: 1U 키캡(KEYCAP) + (키 폭 - U). 키 폭은 ergogen points.yaml 의 width (case_data.py)."""
     return KEYCAP + sw.get("key_w", U) - U
@@ -193,7 +208,7 @@ def build(data_path, prefix):
     raised = faces_of(raised.common(bezel))
     raised = max(raised.Faces, key=lambda f: f.Area)
 
-    holes = union(rect(sw["x"], sw["y"], PLATE_HOLE, PLATE_HOLE, sw["rot"]) for sw in switches)
+    holes = union(switch_hole(sw["x"], sw["y"], sw["rot"]) for sw in switches)
     head_holes = union(face_from_pts([(s["x"] + SCREW_HEAD_CLEAR_D / 2 * math.cos(t), s["y"] + SCREW_HEAD_CLEAR_D / 2 * math.sin(t))
                                       for t in [i * math.pi / 24 for i in range(48)]])
                        for s in screws if s is not cover_screw)
@@ -279,12 +294,13 @@ def coupons(out_dir, sizes=(13.8, 13.9, 14.0, 14.1, 14.2)):
     border = 3.0
     w = 2 * U + 2 * border
     for h in sizes:
+        global PLATE_HOLE
+        PLATE_HOLE = h
         c = Part.makeBox(w, w, PLATE_T)
         for i in range(2):
             for j in range(2):
-                x = border + U / 2 + i * U - h / 2
-                y = border + U / 2 + j * U - h / 2
-                c = c.cut(Part.makeBox(h, h, PLATE_T + 0.2, V(x, y, -0.1)))
+                hole = switch_hole(border + U / 2 + i * U, border + U / 2 + j * U, 0.0)
+                c = c.cut(prism(hole, -0.1, PLATE_T + 0.1))
         # 크기 표시: 가장자리 노치 개수 = (h-13.7)*10
         for k in range(int(round((h - 13.7) * 10))):
             c = c.cut(Part.makeBox(1.0, 1.6, PLATE_T + 0.2, V(border + k * 2.0, -0.1, -0.1)))
