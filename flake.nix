@@ -27,7 +27,8 @@
             echo "footprints submodule missing: run 'git submodule update --init'" >&2
             exit 1
           fi
-          rm -rf output
+          # ergogen 산출물만 지움 (routed/, gerbers/, case/ 는 유지)
+          rm -rf output/pcbs output/outlines output/cases output/points output/source
           ergogen . -o output --svg "$@"
         '';
       };
@@ -37,15 +38,39 @@
         name = "route";
         runtimeInputs = [ build pkgs.freerouting pkgs.kicad pkgs.python3 ];
         text = ''
-          export PYTHONPATH=${pkgs.kicad.base}/lib/${pkgs.python3.libPrefix}/site-packages''${PYTHONPATH:+:$PYTHONPATH}
+          export PYTHONPATH=${pcbnewPath}''${PYTHONPATH:+:$PYTHONPATH}
           build
           bash scripts/route.sh "$@"
+        '';
+      };
+
+      pcbnewPath = "${pkgs.kicad.base}/lib/${pkgs.python3.libPrefix}/site-packages";
+
+      # build + 케이스 STL/STEP (scripts/case.sh)
+      case_ = pkgs.writeShellApplication {
+        name = "build-case";
+        runtimeInputs = [ build pkgs.freecad pkgs.python3 ];
+        text = ''
+          export PYTHONPATH=${pcbnewPath}''${PYTHONPATH:+:$PYTHONPATH}
+          build
+          bash scripts/case.sh
+        '';
+      };
+
+      # build + 배선/거버 + 케이스 전부
+      all = pkgs.writeShellApplication {
+        name = "all";
+        runtimeInputs = [ route case_ ];
+        text = ''
+          route
+          build-case
         '';
       };
     in {
       packages.${system} = {
         konnect = konnect.packages.${system}.konnect;
-        inherit build route;
+        inherit build route all;
+        case = case_;
 
         default = pkgs.symlinkJoin {
           name = "voyager-wireless-tools";
@@ -56,10 +81,12 @@
       apps.${system} = {
         build = { type = "app"; program = "${build}/bin/build"; };
         route = { type = "app"; program = "${route}/bin/route"; };
+        case = { type = "app"; program = "${case_}/bin/build-case"; };
+        all = { type = "app"; program = "${all}/bin/all"; };
       };
 
       devShells.${system}.default = pkgs.mkShell {
-        packages = tools ++ [ build route pkgs.freerouting ];
+        packages = tools ++ [ build route case_ pkgs.freerouting ];
       };
     };
 }

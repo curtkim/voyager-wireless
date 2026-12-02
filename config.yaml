@@ -100,7 +100,7 @@ points:
         ref: strip
         shift: [8, -mcu_h - 10]
 
-    # --- M2 나사 (4개 키 사이 모서리 + MCU 영역 하단) ---
+    # --- M2 나사 (4개 키 사이 모서리 + MCU 영역 하단: 케이스 덮개도 이 나사로 고정) ---
     screw_1:
       key.tags: [helper, screw]
       anchor:
@@ -123,7 +123,7 @@ points:
       key.tags: [helper, screw]
       anchor:
         ref: strip
-        shift: [strip_w/2, -mcu_h - 30]
+        shift: [14.5, -51] # JST 오른쪽, 전원 스위치와 배터리(401230) 사이. 상판(덮개) 고정 겸용
 
 outlines:
   _keys_left:
