@@ -31,10 +31,21 @@
           ergogen . -o output --svg "$@"
         '';
       };
+
+      # build + Freerouting 자동 배선 + DRC + 거버 (scripts/route.sh)
+      route = pkgs.writeShellApplication {
+        name = "route";
+        runtimeInputs = [ build pkgs.freerouting pkgs.kicad pkgs.python3 ];
+        text = ''
+          export PYTHONPATH=${pkgs.kicad.base}/lib/${pkgs.python3.libPrefix}/site-packages''${PYTHONPATH:+:$PYTHONPATH}
+          build
+          bash scripts/route.sh "$@"
+        '';
+      };
     in {
       packages.${system} = {
         konnect = konnect.packages.${system}.konnect;
-        inherit build;
+        inherit build route;
 
         default = pkgs.symlinkJoin {
           name = "voyager-wireless-tools";
@@ -42,13 +53,13 @@
         };
       };
 
-      apps.${system}.build = {
-        type = "app";
-        program = "${build}/bin/build";
+      apps.${system} = {
+        build = { type = "app"; program = "${build}/bin/build"; };
+        route = { type = "app"; program = "${route}/bin/route"; };
       };
 
       devShells.${system}.default = pkgs.mkShell {
-        packages = tools ++ [ build ];
+        packages = tools ++ [ build route pkgs.freerouting ];
       };
     };
 }
