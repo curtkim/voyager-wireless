@@ -23,5 +23,6 @@ nix develop                       # ergogen / kicad / freecad / konnect 셸
 ```
 - 결과: `output/routed/voyager_{left,right}.kicad_pcb`(배선 완료), `output/gerbers/voyager_{left,right}.zip`(JLCPCB 업로드용)
 - 케이스: `output/case/{left,right}_{tray,plate,cover}.{stl,step}`, `plate_test_*.stl`(판 구멍 시험 조각) — 치수는 `scripts/case.py` 상단 상수
+- 부품 목록: [BOM.md](BOM.md)
 - PCB는 좌/우 전용 2종 (리버서블 아님). 좌/우 펌웨어 핀 매핑 동일
 - `footprints/ceoloide`는 [ceoloide/ergogen-footprints](https://github.com/ceoloide/ergogen-footprints) submodule (48935f5 고정)
